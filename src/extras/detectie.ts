@@ -12,6 +12,7 @@
 //                          cel mult TOLERANTA_RECURENTA. Nu depinde de categorie.
 //   detecteazaNeobisnuite  o categorie care creste cu peste PRAG_CRESTERE fata
 //                          de luna anterioara. Din 0 sau la scadere: nu se semnaleaza.
+//   afiseazaRecurente, afiseazaNeobisnuite  tabelele din consola.
 
 import { CATEGORII, type Categorie, type TranzactieClasificata } from "./schema.js";
 import type { RaportLuna } from "./raport.js";
@@ -40,6 +41,15 @@ export function detecteazaRecurente(tranzactii: TranzactieClasificata[]): PlataR
     recurente.push({ comerciant, categorie: ordonate[0].categorie, luni, sume });
   }
   return recurente.sort((a, b) => a.comerciant.localeCompare(b.comerciant));
+}
+
+export function afiseazaRecurente(recurente: PlataRecurenta[]): void {
+  if (recurente.length === 0) return console.log("  niciuna");
+  console.log(`  ${"COMERCIANT".padEnd(32)} ${"CATEGORIE".padEnd(12)} ${"LUNI".padEnd(18)} SUME RON`);
+  for (const r of recurente) {
+    const sume = r.sume.map((s) => s.toFixed(2)).join(", ");
+    console.log(`  ${r.comerciant.padEnd(32)} ${r.categorie.padEnd(12)} ${r.luni.join(", ").padEnd(18)} ${sume}`);
+  }
 }
 
 export type CheltuialaNeobisnuita = {
@@ -72,4 +82,19 @@ export function detecteazaNeobisnuite(raport: RaportLuna[]): CheltuialaNeobisnui
     }
   }
   return rezultat;
+}
+
+export function afiseazaNeobisnuite(neobisnuite: CheltuialaNeobisnuita[]): void {
+  if (neobisnuite.length === 0) return console.log("  niciuna");
+  console.log(
+    `  ${"CATEGORIE".padEnd(12)} ${"LUNI".padEnd(20)} ${"ANTERIOR".padStart(10)} ${"ACUM".padStart(10)} ${"CRESTERE".padStart(9)}`,
+  );
+  for (const n of neobisnuite) {
+    const luni = `${n.lunaAnterioara} -> ${n.luna}`;
+    const crestere = `+${(n.crestere * 100).toFixed(0)}%`;
+    console.log(
+      `  ${n.categorie.padEnd(12)} ${luni.padEnd(20)} ${n.totalAnterior.toFixed(2).padStart(10)} ` +
+        `${n.total.toFixed(2).padStart(10)} ${crestere.padStart(9)}`,
+    );
+  }
 }

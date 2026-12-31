@@ -39,3 +39,6 @@ temp/
 ._*
 Thumbs.db
 Desktop.ini
+
+# Python (ui/)
+__pycache__/

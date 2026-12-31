@@ -10,6 +10,11 @@
 //   Citeste date/tranzactii.csv, trimite FIECARE tranzactie la model (un apel
 //   pe tranzactie, rulate in batch), apoi afiseaza raportul pe luni si
 //   categorii si consumul real de tokeni. Cere cheia modelului de chat.
+//
+// CE TREBUIE SA VEZI IN CONSOLA
+//   PAS 3: .batch cu 70 de tranzactii, adica toate.
+//   JURNAL TRANZACTII: coloana DECIS DE spune «model» pe fiecare rand.
+//   Ultimele randuri: 70 de apeluri, tokenii reali si CORECT MINIM.
 
 import "../lib/env.js";
 import { createModel, getActiveModelName, readProviderFromEnv } from "../lib/llm.js";

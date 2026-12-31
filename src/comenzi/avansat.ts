@@ -12,6 +12,11 @@
 //     - platile recurente (abonamente): acelasi comerciant, lunar, suma aproape egala
 //     - categoriile care au crescut cu peste 50% fata de luna anterioara
 //   Cere cheia modelului de chat (doar pentru clasificare).
+//
+// CE TREBUIE SA VEZI IN CONSOLA
+//   Cei doi pasi de detectie spun «in cod, fara model»: nu consuma tokeni.
+//   PLATI RECURENTE: 5 randuri (iCloud, Netflix, RCS RDS, sala, Spotify).
+//   CHELTUIELI NEOBISNUITE: un singur rand, transport, +173%.
 
 import "../lib/env.js";
 import { createModel, getActiveModelName, readProviderFromEnv } from "../lib/llm.js";
@@ -22,6 +27,8 @@ import { categoriseazaBun } from "../extras/clasificare.js";
 import { afiseazaJurnal, afiseazaRaport, raportLunar } from "../extras/raport.js";
 import { afiseazaEvaluare, evalueaza } from "../extras/evaluare.js";
 import {
+  afiseazaNeobisnuite,
+  afiseazaRecurente,
   detecteazaNeobisnuite,
   detecteazaRecurente,
   PRAG_CRESTERE,
@@ -58,29 +65,10 @@ async function main() {
   afiseazaRaport(raport);
 
   titlu("PLATI RECURENTE (abonamente)");
-  if (recurente.length === 0) {
-    console.log("  niciuna");
-  } else {
-    console.log(`  ${"COMERCIANT".padEnd(32)} ${"CATEGORIE".padEnd(12)} ${"LUNI".padEnd(18)} SUME RON`);
-    for (const r of recurente) {
-      console.log(
-        `  ${r.comerciant.padEnd(32)} ${r.categorie.padEnd(12)} ${r.luni.join(", ").padEnd(18)} ${r.sume.map((s) => s.toFixed(2)).join(", ")}`,
-      );
-    }
-  }
+  afiseazaRecurente(recurente);
 
   titlu(`CHELTUIELI NEOBISNUITE (prag +${PRAG_CRESTERE * 100}%)`);
-  if (neobisnuite.length === 0) {
-    console.log("  niciuna");
-  } else {
-    console.log(`  ${"CATEGORIE".padEnd(12)} ${"LUNI".padEnd(20)} ${"ANTERIOR".padStart(10)} ${"ACUM".padStart(10)} ${"CRESTERE".padStart(9)}`);
-    for (const n of neobisnuite) {
-      console.log(
-        `  ${n.categorie.padEnd(12)} ${`${n.lunaAnterioara} -> ${n.luna}`.padEnd(20)} ${n.totalAnterior.toFixed(2).padStart(10)} ` +
-          `${n.total.toFixed(2).padStart(10)} ${`+${(n.crestere * 100).toFixed(0)}%`.padStart(9)}`,
-      );
-    }
-  }
+  afiseazaNeobisnuite(neobisnuite);
 
   console.log();
   afiseazaConsum("BUN", consum);
