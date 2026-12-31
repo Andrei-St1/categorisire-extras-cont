@@ -1,0 +1,29 @@
+{
+  "name": "categorisire-extras-cont",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "genereaza": "tsx src/comenzi/genereaza.ts",
+    "minim": "tsx src/comenzi/minim.ts",
+    "bun": "tsx src/comenzi/bun.ts",
+    "avansat": "tsx src/comenzi/avansat.ts",
+    "verifica": "tsx src/verificare/test-extras.ts",
+    "tipuri": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@langchain/anthropic": "1.5.12",
+    "@langchain/core": "1.2.17",
+    "@langchain/google-genai": "2.3.2",
+    "@langchain/ollama": "1.3.0",
+    "@langchain/openai": "1.6.2",
+    "dotenv": "17.4.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.15",
+    "typescript": "^5.6.0"
+  }
+}
