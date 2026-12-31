@@ -28,30 +28,21 @@ cp .env.example .env.local     # si completeaza cheile
 | Comanda          | Ce face                                                                     | Cere chei?    |
 | ---------------- | --------------------------------------------------------------------------- | ------------- |
 | `pnpm genereaza` | scrie `date/tranzactii.csv` (70 de tranzactii sintetice)                    | nu            |
-| `pnpm verifica`  | 44 de verificari offline, cu model fals: CSV, generator, reguli, clasificare, raport, detectie, % corect, reincercari | nu |
+| `pnpm verifica`  | 65 de verificari offline, cu model fals si server fals: CSV, generator, reguli, clasificare, raport, detectie, % corect, reincercari, export | nu |
 | `pnpm tipuri`    | `tsc --noEmit`                                                              | nu            |
 | `pnpm minim`     | Minim: toate tranzactiile la model, raport pe luni si categorii, tokeni     | model de chat |
 | `pnpm run bun`   | Bun: reguli + model doar pentru ambigue, comparatie Minim vs Bun            | model de chat |
 | `pnpm avansat`   | Avansat: raport, plati recurente, cheltuieli neobisnuite (prag +50%)        | model de chat |
+| `pnpm exporta`   | Minim + Bun + Avansat, scrise in `date/rezultate.json` pentru interfata      | model de chat |
+| `pnpm ui`        | interfata in Python: rezumat, tranzactii, model, rulare live                | nu            |
+| `pnpm verifica:ui` | testele interfetei, fara model                                            | nu            |
 
 Scrieti `pnpm run bun`, nu `pnpm bun`, ca sa nu se confunde cu runtime-ul Bun.
 
-## Ce vezi la rulare (pas cu pas)
+## Ce vezi la rulare
 
-Fiecare comanda afiseaza intai **PASI**: ce face codul si ce face modelul, in ordine,
-cu cifrele reale (ex. `avansat`):
-
-```
-  PAS 1: citire date/tranzactii.csv: 70 tranzactii
-  PAS 2: reguli in cod: 36 tranzactii prinse de comercianti cunoscuti, 34 ambigue merg la model
-  PAS 3: model: .batch cu 34 tranzactii (maxConcurrency 5, pana la 3 incercari pe apel), structured output...
-  PAS 4: cod: 34 raspunsuri validate cu schema zod in 24.0s (tokeni in 5739 / out 449)
-  PAS 5: raport: 2 luni x 4 categorii (in cod)
-  PAS 6: detectie plati recurente (in cod, fara model): ... -> 5 gasite
-  PAS 7: detectie cheltuieli neobisnuite (in cod, fara model): ... -> 1 gasite
-```
-
-Apoi **JURNAL TRANZACTII**: fiecare tranzactie cu categoria ei si cine a decis:
+Fiecare comanda afiseaza intai **PASI** (ce face codul, ce face modelul, cu cifrele
+reale), apoi **JURNAL TRANZACTII**, cu cine a decis fiecare categorie:
 
 ```
   DATA       DESCRIERE                         SUMA RON  CATEGORIE   DECIS DE
@@ -60,22 +51,58 @@ Apoi **JURNAL TRANZACTII**: fiecare tranzactie cu categoria ei si cine a decis:
   2026-10-05 BOLT FOOD COMANDA                    82.13  mancare     model
 ```
 
-`pnpm run bun` arata pasii de doua ori (`PAS n MINIM` si `PAS n BUN`), ca sa se vada
-direct ca Bun trimite la model doar 34 de tranzactii in loc de 70.
+`CE TREBUIE SA VEZI IN CONSOLA`, din antetul fiecarei comenzi, spune ce sa urmaresti.
+
+## Interfata (`pnpm ui`)
+
+Python 3 cu `tkinter`, fara `pip install`. O singura fereastra, cu patru pagini:
+
+| Pagina | Ce arata |
+|---|---|
+| Rezumat | totalul lunii si diferenta fata de luna anterioara, cheltuiala neobisnuita, categoriile, platile recurente |
+| Tranzactii | toate tranzactiile, cu filtre (luna, categorie, cine a decis), cautare (Ctrl+F) si sortare la click pe antet |
+| Model | tokenii economisiti, Minim fata de Bun, pasii rularii |
+| Rulare | exportul, live: etapele, cate apeluri au raspuns, timpul ramas, tokenii, reincercarile si fiecare tranzactie cu raspunsul ei |
+
+Click pe o categorie din Rezumat deschide tranzactiile ei din luna aleasa.
+
+Interfata citeste `date/rezultate.json` si nu cheama modelul la pornire. «Ruleaza din
+nou» porneste `src/comenzi/exporta.ts` (~104 apeluri, peste un minut); daca rularea esueaza sau
+e oprita, raman rezultatele vechi. Clasificarea si detectia raman in TypeScript.
+
+Pentru pagina Rulare, interfata porneste exportul cu `--evenimente`: `exporta.ts` scrie
+atunci si cate un rand `@@{json}` pentru fiecare etapa si apel (trimis, reincercare,
+primit, esuat).
 
 ## Cum masuram economia
 
 - `pnpm run bun` ruleaza pe ACELASI CSV varianta Minim (70 de apeluri) si varianta
   Bun (34 de apeluri).
-- Tokenii sunt cei reali, din `usage_metadata`, cititi prin `includeRaw: true`
-  (`r.raw`). Costul este `calculateCost(model_name, in, out)` din `src/lib/cost.ts`.
+- Tokenii sunt cei reali, din `usage_metadata`, adunati la fiecare apel de un
+  callback (`ColectorConsum`, Lab 16). Se numara si raspunsurile respinse de
+  validare. Cererile terminate cu eroare nu raporteaza tokeni: apar separat, in PASI.
+- Costul este `calculateCost` din `src/lib/cost.ts` (Lab 17).
 - `ECONOMISIT = MINIM - BUN`, afisat pentru apeluri, tokeni (in + out) si cost,
   fiecare cu procentul lui. Procentul la tokeni nu depinde de provider.
 - Daca pretul modelului nu e cunoscut (de exemplu Ollama), costul se afiseaza `n/a`.
 
+## Reincercari
+
+Un apel esuat se reincearca singur, nu tot batch-ul (`cuRetry`, Lab 16): cel mult 4
+incercari, cu pauze de ~0,5, 1 si 2 secunde.
+
+| Ce s-a intamplat | Se reincearca? |
+|---|---|
+| retea, timeout, 429, 5xx | da |
+| categorie inventata, text in loc de JSON | da: validarea e pas in lant |
+| 400, 401, 403, 422, cont fara credit | nu: ar pica la fel |
+
+Reincercarile proprii ale LangChain sunt oprite (`LLM_MAX_RETRIES`, implicit 0), ca sa
+nu se inmulteasca cu ale noastre.
+
 ## Rezultate
 
-Rulare reala pe 2026-12-02, cu `qwen/qwen3.6-35b-a3b` printr-un gateway compatibil
+Rulare reala pe 2026-12-02 (inainte de trecerea la `cuRetry`), cu `qwen/qwen3.6-35b-a3b` printr-un gateway compatibil
 OpenAI (`OPENAI_BASE_URL`, `OPENAI_REASONING_EFFORT=none`). Pretul modelului nu e in
 `cost.ts`, deci costul apare `n/a`; economia se vede in apeluri si tokeni.
 
@@ -155,17 +182,6 @@ Iesirile sunt din rularile reale de pe 2026-12-02 (vezi Rezultate).
 | 9 | Avansat: cheltuieli neobisnuite fata de luna anterioara | `pnpm avansat` | `transport    2026-10 -> 2026-11       526.39    1439.32     +173%` |
 | 10 | Doar date sintetice | `src/extras/generator.ts` | antetul `ATENTIE: doar date sintetice`; samanta fixa 42 |
 
-## Verificat prin rulare
-
-- `pnpm verifica`: **44 trecute, 0 picate**, offline, fara cheie: CSV, generator,
-  reguli, clasificare (Minim 70 apeluri / Bun 34), tokeni si cost, raport, detectie,
-  % corect, reincercari (`withRetry`).
-- `pnpm tipuri`: 0 erori.
-- `pnpm run bun` cu modelul real (`qwen/qwen3.6-35b-a3b`): 36 din reguli / 34 din
-  model, 51.4% tokeni economisiti, 70/70 corecte la ambele variante.
-- `pnpm avansat` cu modelul real: 5 plati recurente, doar `transport` neobisnuit (+173%).
-- `pnpm minim` cu modelul real: 70 de apeluri, acelasi raport ca Bun.
-
 ## Nu e verificat aici
 
 - **Calitatea altor modele.** Doar `qwen/qwen3.6-35b-a3b` a fost rulat real; alt model
@@ -176,8 +192,8 @@ Iesirile sunt din rularile reale de pe 2026-12-02 (vezi Rezultate).
 - **Alte providere** (Anthropic, Gemini, Ollama, Azure): codul e cel din curs, dar
   nu au fost rulate in acest proiect.
 - **Date reale.** Intentionat: doar date sintetice.
-- **Reincercarile pe un model real.** `withRetry` e verificat doar cu modelul fals
-  (o eroare trecatoare, apoi esec dupa 3 incercari).
+- **Reincercarile pe un model real.** Sunt verificate cu clientii reali Anthropic si
+  OpenAI, dar pe un server fals local.
 
 ## Capcane
 
@@ -186,7 +202,8 @@ Iesirile sunt din rularile reale de pe 2026-12-02 (vezi Rezultate).
 | Qwen3 cu "thinking" pornit | JSON-ul ajunge in campul de reasoning, `content` e gol: `Unexpected end of JSON input` | `OPENAI_REASONING_EFFORT=none` in `.env.local` |
 | `method: "functionCalling"` pe gateway | `400 Invalid tool_choice type: 'object'` | ramai pe metoda implicita (json_schema) a lui `withStructuredOutput` |
 | URL-ul gateway-ului fara `/api` (Open WebUI) | `/v1/models` intoarce o pagina HTML, nu JSON | `OPENAI_BASE_URL=https://.../api` |
-| `.withRetry()` + `includeRaw` direct in `.batch()` | `Error: Not implemented` (retry-ul cere batch cu `returnExceptions`) | batch pe un `RunnableLambda` care cheama `invoke`; fiecare `invoke` se reincearca singur (`clasificare.ts`) |
+| Reincercari pe doua niveluri (LangChain + ale noastre) | se inmultesc: 21 de cereri si ~5 minute pentru o tranzactie, la 500 | un singur nivel: `cuRetry`, cu `LLM_MAX_RETRIES` 0 |
+| Validare zod dupa reincercare | la Anthropic, o categorie inventata oprea tot batch-ul din prima | validarea e pas in lant (`creeazaLant`) |
 | Variabila setata deja in terminal (ex. `ANTHROPIC_BASE_URL`) | ignora valoarea din `.env.local` | `env.ts` incarca `.env.local` cu `override: true` |
 | Acces blocat la gateway | `403 Forbidden ... contact your system administrator` (Cloudflare Access), chiar si la `/api/models` | nu e din cod: verifica reteaua/VPN-ul firmei sau sesiunea de acces |
 | `pnpm bun` | se poate confunda cu runtime-ul Bun | scrie `pnpm run bun` |
@@ -195,12 +212,14 @@ Iesirile sunt din rularile reale de pe 2026-12-02 (vezi Rezultate).
 
 ```
 date/tranzactii.csv         extrasul sintetic (generat, determinist)
+date/rezultate.json         ultima rulare `pnpm exporta`, citita de interfata
 src/
   lib/
-    llm.ts                  modelul de chat, copiat din curs
+    llm.ts                  modelul de chat, copiat din curs (+ LLM_MAX_RETRIES, URL-uri de gateway)
     env.ts, afisare.ts      .env.local / .env, titlu()
-    cost.ts                 preturi si calculateCost, copiat din Lab 9
-    consum.ts               tokeni si cost din usage_metadata, economia Minim vs Bun
+    cost.ts                 preturi si calculateCost, copiat din Lab 17
+    consum.ts               ColectorConsum (tokeni si cost), economia Minim vs Bun
+    retry.ts                cuRetry, pornit din Lab 16
   extras/
     schema.ts               CATEGORII, schema zod de clasificare, tipurile
     csv.ts                  citire cu split(","), scriere
@@ -210,9 +229,20 @@ src/
     raport.ts               totaluri pe luna si pe categorie
     detectie.ts             plati recurente, cheltuieli neobisnuite
     evaluare.ts             % corect fata de categoria cunoscuta din generator
+    export.ts               toate rezultatele intr-un obiect, pentru interfata
   comenzi/
-    genereaza.ts, minim.ts, bun.ts, avansat.ts
+    genereaza.ts, minim.ts, bun.ts, avansat.ts, exporta.ts
   verificare/
-    test-extras.ts          verificari offline, cu model fals
+    test-extras.ts          verificarile offline
+    model-fals.ts           modele false, dupa cuvinte cheie
+    server-fals.ts          imita API-ul Anthropic si OpenAI, pentru reincercari
+ui/
+  app.py                    fereastra, navigarea, «Ruleaza din nou»
+  pagini.py                 paginile Rezumat, Tranzactii, Model
+  rulare.py                 pagina Rulare
+  proces.py                 starea unei rulari, din evenimentele exportului
+  desen.py                  culori, numere in format romanesc, butoane, filtre, carduri
+  rezultate.py              citirea JSON-ului si procesul de export
+  test_ui.py                testele interfetei
 docs/                       planul si cercetarea
 ```

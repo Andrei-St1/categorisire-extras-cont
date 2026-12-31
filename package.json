@@ -8,6 +8,9 @@
     "minim": "tsx src/comenzi/minim.ts",
     "bun": "tsx src/comenzi/bun.ts",
     "avansat": "tsx src/comenzi/avansat.ts",
+    "exporta": "tsx src/comenzi/exporta.ts",
+    "ui": "python ui/app.py",
+    "verifica:ui": "python ui/test_ui.py",
     "verifica": "tsx src/verificare/test-extras.ts",
     "tipuri": "tsc --noEmit"
   },

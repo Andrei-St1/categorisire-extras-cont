@@ -10,6 +10,10 @@
 //   Scrie CSV-ul produs de generator (doar date sintetice) si afiseaza cate
 //   tranzactii are in total, pe fiecare luna si cate le prinde o regula din cod.
 //   Nu cere chei: nu cheama niciun model.
+//
+// CE TREBUIE SA VEZI IN CONSOLA
+//   TOTAL TRANZACTII 70, din care 36 DIN REGULI si 34 PENTRU MODEL.
+//   A doua rulare scrie exact acelasi fisier (samanta fixa).
 
 import "../lib/env.js";
 import { mkdirSync, writeFileSync } from "node:fs";

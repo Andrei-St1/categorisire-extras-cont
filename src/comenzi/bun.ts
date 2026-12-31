@@ -11,6 +11,11 @@
 //   (comerciantii cunoscuti din reguli, restul la model). Afiseaza raportul Bun
 //   si compara apelurile, tokenii si costul. Economia este MASURATA din
 //   tokenii reali (usage_metadata), nu estimata. Cere cheia modelului de chat.
+//
+// CE TREBUIE SA VEZI IN CONSOLA
+//   DIN REGULI 36 / DIN MODEL 34: jumatate din tranzactii nu mai ajung la model.
+//   COMPARATIE: 70 de apeluri la MINIM, 34 la BUN, cu ~51% mai putini tokeni.
+//   CALITATE: CORECT BUN nu e sub CORECT MINIM. Altfel, economia nu e buna.
 
 import "../lib/env.js";
 import { createModel, getActiveModelName, readProviderFromEnv } from "../lib/llm.js";
@@ -22,7 +27,7 @@ import { categoriseazaBun, categoriseazaMinim } from "../extras/clasificare.js";
 import { afiseazaJurnal, afiseazaRaport, raportLunar } from "../extras/raport.js";
 import { afiseazaEvaluare, evalueaza } from "../extras/evaluare.js";
 
-function rand(eticheta: string, c: Consum, cost: string): void {
+function rand(eticheta: string, c: Omit<Consum, "esuate">, cost: string): void {
   console.log(
     `  ${eticheta.padEnd(12)} ${String(c.apeluri).padStart(8)} ${String(c.tokeniIntrare).padStart(10)} ` +
       `${String(c.tokeniIesire).padStart(11)} ${cost.padStart(14)}`,

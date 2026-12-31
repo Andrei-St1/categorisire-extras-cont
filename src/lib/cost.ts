@@ -1,142 +1,147 @@
+// src/lib/cost.ts, copiat din Lab 17 (agenticai-langsmithdemo/lib/cost.ts)
+//
+// Potrivirea numelui e EXACTA: sufixul cu data se scoate inainte, cu
+// numeModelCurat din consum.ts.
+//
+// ===========================================================================
+// CAT COSTA UN APEL DE MODEL (pornit din lib/cost.ts din Lab 4)
+// ===========================================================================
+//
+// Formula, pentru UN apel:
+//   cost = tokeni_input / 1.000.000 x pret_input + tokeni_output / 1.000.000 x pret_output
+//
+// La un agent, formula se aplica la FIECARE apel de model, iar tokenii de
+// input inseamna TOT contextul trimis la acel apel: system prompt, descrierile
+// tools-urilor, tot istoricul. De aceea, la agenti, inputul domina costul.
+//
+// Preturi in dolari pe milion de tokeni, standard (fara cache, fara batch).
+//   Anthropic: verificat pe platform.claude.com/docs/en/about-claude/pricing, 1 noiembrie 2026.
+//   OpenAI, Google, xAI: copiate din Lab 4 (iunie-iulie 2026), NEVERIFICATE de atunci.
+//   Verificati providerii inainte de a da cifre in sala:
+//     https://openai.com/api/pricing
+//     https://ai.google.dev/gemini-api/docs/pricing
+//     https://docs.x.ai
+//
+// NOU fata de Lab 4: pretul poate avea un PRAG pe lungimea prompt-ului.
+// claude-haiku-5-5 costa $0.10 / $0.50 pana la 100.000 de tokeni de input
+// si $0.50 / $2.50 peste (de 5 ori mai mult). Pragul se aplica PE CERERE:
+// fiecare apel de model se taxeaza separat, dupa marimea lui. Un agent al
+// carui context creste poate trece pragul la jumatatea sarcinii.
+// (Gemini 2.5 Pro si 3.x Pro au si ele praguri, la 200.000; nu le modelam aici.)
+//
+// NOU: PROMPT CACHING. Providerul pastreaza prefixul cererii (tools, system,
+// istoric) cateva minute; la apelul urmator, partea identica se citeste din
+// cache, mai ieftin. Anthropic (verificat 1 noiembrie 2026), fata de pretul de input:
+//   scriere in cache (5 minute):  x1.25
+//   citire din cache:             x0.10  (x0.05 la Opus 5.5 si Sonnet 5.5,
+//                                         x0.025 la Fable 5.1 si Mythos 5.1)
+// createDeepAgent porneste prompt caching AUTOMAT cand modelul e ChatAnthropic
+// (vezi lib/blog/agenti.ts). Fara calculul de mai jos, costul ar iesi umflat.
+// Pentru OpenAI, Google, xAI nu avem multiplicatori verificati: tokenii din
+// cache se taxeaza la pret plin (estimare pesimista). Detaliile: Lab 19.
+
+type Pret = {
+  input: number;
+  output: number;
+  /** Optional: peste `tokeni` de input, se aplica alt pret, pentru tot apelul. */
+  prag?: { tokeni: number; input: number; output: number };
+  /** Optional: multiplicatori fata de pretul de input, pentru prompt caching. */
+  cache?: { citire: number; scriere: number };
+};
+
+const CACHE_ANTHROPIC = { citire: 0.1, scriere: 1.25 };
+
+const PRET_PE_MILION: Record<string, Pret> = {
+  // ------------------------------------------------------------------
+  // Anthropic (verificat 1 noiembrie 2026). Numele ca in API: cratima, nu punct.
+  // ------------------------------------------------------------------
+  "claude-fable-5-1": { input: 10, output: 50, cache: { citire: 0.025, scriere: 1.25 } },
+  "claude-mythos-5-1": { input: 10, output: 50, cache: { citire: 0.025, scriere: 1.25 } },
+  "claude-opus-5-5": { input: 4, output: 20, cache: { citire: 0.05, scriere: 1.25 } },
+  "claude-sonnet-5-5": { input: 2, output: 10, cache: { citire: 0.05, scriere: 1.25 } },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, prag: { tokeni: 100_000, input: 0.5, output: 2.5 }, cache: CACHE_ANTHROPIC },
+  "claude-fable-5": { input: 10, output: 50, cache: CACHE_ANTHROPIC },
+  "claude-mythos-5": { input: 10, output: 50, cache: CACHE_ANTHROPIC },
+  "claude-opus-5": { input: 5, output: 25, cache: CACHE_ANTHROPIC },
+  "claude-sonnet-5": { input: 2, output: 10, cache: CACHE_ANTHROPIC },
+  "claude-opus-4-8": { input: 5, output: 25, cache: CACHE_ANTHROPIC },
+  "claude-opus-4-7": { input: 5, output: 25, cache: CACHE_ANTHROPIC },
+  "claude-opus-4-6": { input: 5, output: 25, cache: CACHE_ANTHROPIC },
+  "claude-opus-4-5": { input: 5, output: 25, cache: CACHE_ANTHROPIC },
+  "claude-sonnet-4-6": { input: 3, output: 15, cache: CACHE_ANTHROPIC },
+  "claude-sonnet-4-5": { input: 3, output: 15, cache: CACHE_ANTHROPIC },
+  "claude-haiku-4-5": { input: 1, output: 5, cache: CACHE_ANTHROPIC }, // modelul implicit din .env.example
+
+  // ------------------------------------------------------------------
+  // OpenAI (din Lab 4, neverificat)
+  // ------------------------------------------------------------------
+  "gpt-5.5": { input: 5, output: 30 },
+  "gpt-5.4": { input: 2.5, output: 15 },
+  "gpt-5.4-mini": { input: 0.25, output: 2 },
+  "gpt-5.4-nano": { input: 0.2, output: 1.25 },
+  "gpt-5.2": { input: 1.75, output: 14 },
+  "gpt-5": { input: 1.25, output: 10 },
+  "gpt-5-nano": { input: 0.05, output: 0.4 },
+  "gpt-4.1": { input: 2, output: 8 },
+  "gpt-4.1-mini": { input: 0.4, output: 1.6 },
+  "gpt-4.1-nano": { input: 0.1, output: 0.4 },
+  "gpt-4o": { input: 2.5, output: 10 },
+  "gpt-4o-mini": { input: 0.15, output: 0.6 },
+  o3: { input: 2, output: 8 },
+  "o4-mini": { input: 1.1, output: 4.4 },
+
+  // ------------------------------------------------------------------
+  // Google Gemini (din Lab 4, neverificat; prompt-uri sub 200.000 de tokeni)
+  // ------------------------------------------------------------------
+  "gemini-3.5-flash": { input: 1.5, output: 9 },
+  "gemini-3.1-pro": { input: 2, output: 12 },
+  "gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
+  "gemini-3-flash": { input: 0.5, output: 3 },
+  "gemini-3-flash-lite": { input: 0.25, output: 1.5 },
+  "gemini-2.5-pro": { input: 1.25, output: 10 },
+  "gemini-2.5-flash": { input: 0.3, output: 2.5 },
+  "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+
+  // ------------------------------------------------------------------
+  // xAI Grok (din Lab 4, neverificat; prompt-uri sub 200.000 de tokeni)
+  // ------------------------------------------------------------------
+  "grok-4.5": { input: 2, output: 6 },
+  "grok-4.3": { input: 1.25, output: 2.5 },
+  "grok-build-0.1": { input: 1, output: 2 },
+};
+
+/** Pretul unui model; undefined daca nu e in tabel (sau e local, Ollama). */
+export function pretPentru(model: string): Pret | undefined {
+  return PRET_PE_MILION[model.toLowerCase()];
+}
+
+/** Tokenii de input care au venit din prompt caching (subset din inputTokens). */
+export type TokeniCache = { cititi: number; scrisi: number };
+
 /**
- * Cost calculator pentru LLM-uri (Lab 1 starter).
+ * Costul UNUI apel de model, in dolari. 0 daca modelul nu e in tabel.
  *
- * Pricing actualizat IUNIE 2026. Verifică providerii pentru valorile curente:
- *   - OpenAI:    https://openai.com/api/pricing
- *   - Anthropic: https://www.anthropic.com/pricing#api
- *   - Google:    https://ai.google.dev/gemini-api/docs/pricing
+ * inputTokens = TOT inputul apelului, inclusiv partea din cache (asa il
+ * raporteaza @langchain/anthropic in usage_metadata.input_tokens).
+ * cache = cati dintre ei au fost cititi din cache, respectiv scrisi in cache.
  *
- * Notă pentru Gemini 2.5 Pro și Gemini 3.x Pro: pricing-ul are tier-uri
- * după lungimea prompt-ului. Valorile de mai jos sunt pentru prompt-uri
- * sub 200K tokens (cazul tipic). Peste 200K, prețul se dublează.
+ * Exemplu, claude-haiku-4-5, 7.000 de tokeni input, 6.000 cititi din cache:
+ *   fara cache:  7.000 x $1/M                       = $0.0070
+ *   cu cache:    1.000 x $1/M + 6.000 x $0.10/M     = $0.0016
  */
-
-const PRICING_PER_M_TOKENS: Record<string, { input: number; output: number }> =
-  {
-    // ============================================================
-    // OpenAI — public + Azure deployments
-    // ============================================================
-    // Generația GPT-5.x (curent)
-    "gpt-5": { input: 1.25, output: 10 },
-    "gpt-5.2": { input: 1.75, output: 14 }, // actualizat: era greșit $1.25/$10
-    "gpt-5-nano": { input: 0.05, output: 0.4 },
-    "gpt-5.4": { input: 2.5, output: 15 }, // lansat 5 martie 2026
-    "gpt-5.4-mini": { input: 0.25, output: 2 }, // lansat 17 martie 2026
-    "gpt-5.4-nano": { input: 0.2, output: 1.25 }, // lansat 17 martie 2026
-    "gpt-5.5": { input: 5, output: 30 }, // flagship curent
-
-    // Generația GPT-4.x (încă disponibilă)
-    "gpt-4o": { input: 2.5, output: 10 }, // legacy, încă funcțional
-    "gpt-4o-mini": { input: 0.15, output: 0.6 }, // popular pentru dev
-    "gpt-4.1": { input: 2.0, output: 8 },
-    "gpt-4.1-mini": { input: 0.4, output: 1.6 },
-    "gpt-4.1-nano": { input: 0.1, output: 0.4 },
-
-    // Modele de reasoning (o-series)
-    o3: { input: 2, output: 8 }, // post-launch cut
-    "o4-mini": { input: 1.1, output: 4.4 },
-
-    // ============================================================
-    // Anthropic — verificat cu platform.claude.com/docs (iulie 2026)
-    // Prețuri standard (global, fără cache/batch). Format API: cratimă, nu punct.
-    // ============================================================
-    // Curente / flagship
-    "claude-fable-5": { input: 10.0, output: 50.0 }, // cel mai capabil model general
-    "claude-mythos-5": { input: 10.0, output: 50.0 }, // limited availability (Project Glasswing)
-    "claude-opus-4-8": { input: 5.0, output: 25.0 }, // flagship pt. coding agentic
-    "claude-sonnet-5": { input: 2.0, output: 10.0 }, // introductory până 31 aug 2026; apoi $3/$15
-    "claude-haiku-4-5": { input: 1.0, output: 5.0 }, // cel mai rapid, ieftin
-
-    // Legacy (încă disponibile pe Claude API)
-    "claude-opus-4-7": { input: 5.0, output: 25.0 },
-    "claude-opus-4-6": { input: 5.0, output: 25.0 },
-    "claude-opus-4-5": { input: 5.0, output: 25.0 },
-    "claude-sonnet-4-6": { input: 3.0, output: 15.0 },
-    "claude-sonnet-4-5": { input: 3.0, output: 15.0 },
-
-    // Deprecated / retired (scumpe — evită pt. lab)
-    "claude-opus-4-1": { input: 15.0, output: 75.0 }, // deprecated, retire 5 aug 2026
-    "claude-opus-4": { input: 15.0, output: 75.0 }, // retired (except Google Cloud)
-    "claude-sonnet-4": { input: 3.0, output: 15.0 }, // retired (except Bedrock/GCloud)
-    "claude-haiku-3-5": { input: 0.8, output: 4.0 }, // retired (except Bedrock/GCloud)
-
-    // ============================================================
-    // Google Gemini
-    // ============================================================
-    // Generația 2.5 (la zi)
-    "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 }, // actualizat: era $0.075/$0.30
-    "gemini-2.5-flash": { input: 0.3, output: 2.5 },
-    "gemini-2.5-pro": { input: 1.25, output: 10.0 }, // actualizat output: era $5
-
-    // Generația 3.x (mai nouă)
-    "gemini-3-flash-lite": { input: 0.25, output: 1.5 },
-    "gemini-3-flash": { input: 0.5, output: 3.0 },
-    "gemini-3.1-pro": { input: 2.0, output: 12.0 }, // sub 200K context
-    "gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
-    "gemini-3.5-flash": { input: 1.5, output: 9.0 }, // lansat 19 mai 2026
-
-    // ============================================================
-    // xAI (Grok) — verificat cu docs.x.ai (iulie 2026)
-    // Prețuri standard, prompt < 200k tokens (peste 200k, prețul se dublează).
-    // API OpenAI-compatibil: baseURL https://api.x.ai/v1
-    // ============================================================
-    "grok-4.5": { input: 2.0, output: 6.0 }, // recomandat — cel mai capabil
-    "grok-4.3": { input: 1.25, output: 2.5 },
-    "grok-4.20-0309-reasoning": { input: 1.25, output: 2.5 },
-    "grok-4.20-0309-non-reasoning": { input: 1.25, output: 2.5 },
-    "grok-4.20-multi-agent-0309": { input: 1.25, output: 2.5 },
-    "grok-build-0.1": { input: 1.0, output: 2.0 }, // cel mai ieftin
-  };
-
-function pricingFor(model: string): { input: number; output: number } | undefined {
-  const key = model.toLowerCase();
-  const exact = PRICING_PER_M_TOKENS[key];
-  if (exact) return exact;
-
-  // Azure/OpenAI trimit adesea 'gpt-4o-mini-2024-07-18'. Căutăm cea mai lungă
-  // cheie din tabel care e prefix al numelui, ca să nu întoarcem 0 / n/a.
-  let best: { input: number; output: number } | undefined;
-  let bestLen = 0;
-  for (const [k, v] of Object.entries(PRICING_PER_M_TOKENS)) {
-    if (key.startsWith(k) && k.length > bestLen) {
-      best = v;
-      bestLen = k.length;
-    }
-  }
-  return best;
+export function calculateCost(model: string, inputTokens: number, outputTokens: number, cache: TokeniCache = { cititi: 0, scrisi: 0 }): number {
+  const pret = pretPentru(model);
+  if (!pret) return 0; // model necunoscut sau local: nu stricam UI-ul
+  // Pragul se judeca dupa TOT inputul cererii, cu tot cu cache.
+  const tarif = pret.prag && inputTokens > pret.prag.tokeni ? pret.prag : pret;
+  // Fara multiplicatori verificati: tokenii din cache la pret plin (pesimist).
+  const m = pret.cache ?? { citire: 1, scriere: 1 };
+  const normali = inputTokens - cache.cititi - cache.scrisi;
+  const echivalentInput = normali + cache.cititi * m.citire + cache.scrisi * m.scriere;
+  return (echivalentInput / 1_000_000) * tarif.input + (outputTokens / 1_000_000) * tarif.output;
 }
 
-export function calculateCost(
-  model: string,
-  inputTokens: number,
-  outputTokens: number,
-): number {
-  const pricing = pricingFor(model);
-  if (!pricing) {
-    // Model necunoscut — întoarce 0 ca să nu crape UI-ul.
-    // Adaugă model-ul în PRICING_PER_M_TOKENS dacă e nou.
-    return 0;
-  }
-  return (
-    (inputTokens / 1_000_000) * pricing.input +
-    (outputTokens / 1_000_000) * pricing.output
-  );
-}
-
+/** Afisare: "n/a" pentru 0, altfel dolari cu 6 zecimale (costurile pe apel sunt mici). */
 export function formatCost(cost: number): string {
-  if (cost === 0) return "n/a";
-  if (cost < 0.0001) {
-    return `$${(cost * 1_000_000).toFixed(2)} µ`;
-  }
-  return `$${cost.toFixed(6)}`;
-}
-
-// ============================================================
-// Text-to-Speech (xAI) — verificat cu docs.x.ai (iulie 2026)
-// Se plătește pe CARACTERE (nu tokeni). Voice Pricing: $15 / 1M chars.
-// ============================================================
-const XAI_TTS_COST_PER_MILLION_CHARS = 15.0;
-
-export function calculateTtsCost(chars: number): number {
-  return (chars / 1_000_000) * XAI_TTS_COST_PER_MILLION_CHARS;
+  return cost === 0 ? "n/a" : `$${cost.toFixed(6)}`;
 }

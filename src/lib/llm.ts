@@ -138,6 +138,11 @@ export function createModel(
   options: CreateModelOptions = {},
 ): BaseChatModel {
   const reasoning = options.reasoning ?? false;
+  // ADAUGAT IN PROIECT: LLM_MAX_RETRIES (din Lab 16), pentru toti providerii.
+  // Implicit 0, nu 6 ca in LangChain: reincercarile le face doar cuRetry
+  // (lib/retry.ts). Cu ambele active se inmultesc (masurat: 3 x 7 = 21 de
+  // cereri si ~5 minute pentru o singura tranzactie, cand serverul da 500).
+  const maxRetries = Number(process.env.LLM_MAX_RETRIES ?? 0);
 
   //  bazat pe provider, citim variabilele necesare și construim modelul corespunzător.
   switch (provider) {
@@ -181,6 +186,7 @@ export function createModel(
         ...(basePath ? { azureOpenAIBasePath: basePath } : {}),
         ...reasoningConfig,
         modelKwargs: { [tokenLimitKey]: MAX_OUTPUT_TOKENS },
+        maxRetries,
       }) as unknown as BaseChatModel;
     }
 
@@ -195,6 +201,7 @@ export function createModel(
       return new ChatGoogleGenerativeAI({
         apiKey,
         model: modelName,
+        maxRetries,
         maxOutputTokens: reasoning
           ? REASONING_MAX_OUTPUT_TOKENS
           : MAX_OUTPUT_TOKENS,
@@ -236,6 +243,7 @@ export function createModel(
       return new ChatOpenAI({
         apiKey,
         model: modelName,
+        maxRetries,
         ...(baseURL ? { configuration: { baseURL } } : {}),
         ...(reasoningEffort ? { modelKwargs: { reasoning_effort: reasoningEffort } } : {}),
         ...reasoningConfig,
@@ -256,6 +264,7 @@ export function createModel(
       return new ChatAnthropic({
         apiKey,
         model: modelName,
+        maxRetries,
         ...(anthropicApiUrl ? { anthropicApiUrl } : {}),
         maxTokens: reasoning ? REASONING_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
         // Extended thinking: budget_tokens trebuie < maxTokens.
@@ -282,6 +291,7 @@ export function createModel(
       return new ChatOpenAI({
         apiKey,
         model: modelName,
+        maxRetries,
         configuration: { baseURL: "https://api.x.ai/v1" },
       }) as unknown as BaseChatModel;
     }
@@ -295,6 +305,7 @@ export function createModel(
       const modelName = process.env.OLLAMA_MODEL ?? "qwen3:8b";
       return new ChatOllama({
         model: modelName,
+        maxRetries,
         baseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
       }) as unknown as BaseChatModel;
       // Alternativă (endpoint OpenAI-compatible — Ollama sau LM Studio):

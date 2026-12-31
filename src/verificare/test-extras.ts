@@ -7,23 +7,24 @@
 // Rulare:  pnpm verifica
 //
 // Comenzile minim / bun / avansat cer un model real. Aici verificam tot restul:
-// CSV-ul, generatorul, regulile, MECANISMUL clasificarii (batch, includeRaw,
-// tokeni, cost), raportul si detectia. Modelul fals alege categoria dupa
-// cuvinte cheie din descriere, deci calitatea unui model real NU se verifica aici.
+// CSV-ul, generatorul, regulile, MECANISMUL clasificarii (batch,
+// tokeni, cost, reincercari), raportul si detectia. Modelul fals (model-fals.ts)
+// alege dupa cuvinte cheie, deci calitatea unui model real NU se verifica aici.
 
 import { readFileSync } from "node:fs";
-import { BaseChatModel } from "@langchain/core/language_models/chat_models";
-import { AIMessageChunk, type BaseMessage } from "@langchain/core/messages";
-import type { ChatResult } from "@langchain/core/outputs";
-import { calculeazaEconomie, CONSUM_ZERO, type Consum } from "../lib/consum.js";
+import { calculeazaEconomie, CONSUM_ZERO, numeModelCurat, type Consum } from "../lib/consum.js";
+import { estePermanenta } from "../lib/retry.js";
 import { CALE_CSV, laCsv, parseazaCsv } from "../extras/csv.js";
 import { categoriiCorecte, genereazaTranzactii } from "../extras/generator.js";
 import { gasesteRegula, regulaComerciant } from "../extras/reguli.js";
-import { categoriseazaBun, categoriseazaMinim, clasificaCuModel, MAX_INCERCARI } from "../extras/clasificare.js";
+import { categoriseazaBun, categoriseazaMinim, clasificaCuModel, MAX_INCERCARI, type EvenimentApel } from "../extras/clasificare.js";
 import { evalueaza } from "../extras/evaluare.js";
+import { construiesteRezultate } from "../extras/export.js";
 import { decisDe, raportLunar, type RaportLuna } from "../extras/raport.js";
 import { detecteazaNeobisnuite, detecteazaRecurente } from "../extras/detectie.js";
 import { CATEGORII, type Categorie, type TranzactieClasificata } from "../extras/schema.js";
+import { dupaCuvinte, ModelFals, ModelInstabil } from "./model-fals.js";
+import { cuServerFals } from "./server-fals.js";
 
 let trecute = 0;
 let picate = 0;
@@ -48,45 +49,8 @@ function arunca(f: () => unknown, fragment: string): boolean {
 
 const aproape = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
-// Categoria aleasa de modelul fals, dupa cuvinte cheie din descriere.
-const CUVINTE: [string, Categorie][] = [
-  ["MEGA", "mancare"], ["LIDL", "mancare"], ["KAUFLAND", "mancare"], ["BRUTARIA", "mancare"],
-  ["FOOD", "mancare"], ["PIATA", "mancare"], ["BISTRO", "mancare"],
-  ["OMV", "transport"], ["METROREX", "transport"], ["RIDE", "transport"], ["PARCARE", "transport"],
-  ["CFR", "transport"], ["ROVINIETA", "transport"], ["TAXI", "transport"],
-  ["ENEL", "utilitati"], ["ENGIE", "utilitati"], ["APA NOVA", "utilitati"], ["ASOCIATIA", "utilitati"], ["RCS", "utilitati"],
-  ["NETFLIX", "abonamente"], ["SPOTIFY", "abonamente"], ["FITNESS", "abonamente"], ["ICLOUD", "abonamente"],
-];
-const dupaCuvinte = (text: string): string => CUVINTE.find(([c]) => text.includes(c))?.[1] ?? "mancare";
-
-/** Model fals, ca in Lab 14: raspunde cu un tool call "clasificare" si un usage_metadata fix. */
-class ModelFals extends BaseChatModel {
-  apeluri = 0;
-  constructor(private alege: (text: string) => string = dupaCuvinte) {
-    super({});
-  }
-  _llmType() {
-    return "fals-clasificare";
-  }
-  bindTools() {
-    return this;
-  }
-  async _generate(mesaje: BaseMessage[]): Promise<ChatResult> {
-    this.apeluri++;
-    const text = mesaje.find((m) => m.getType() === "human")?.text ?? "";
-    // AIMessageChunk, nu AIMessage: implementarea de baza a lui withStructuredOutput accepta doar chunk-uri.
-    const mesaj = new AIMessageChunk({
-      content: "",
-      tool_calls: [{ name: "clasificare", args: { categorie: this.alege(text) }, id: crypto.randomUUID(), type: "tool_call" }],
-      id: crypto.randomUUID(),
-      usage_metadata: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
-      response_metadata: { model_name: "claude-haiku-4-5-20251001" },
-    });
-    return { generations: [{ text: "", message: mesaj }] };
-  }
-}
-
 const NUME_IMPLICIT = "claude-haiku-4-5";
+const PAUZA_TEST_MS = 1; // reincercarile din teste nu asteapta secunde
 const COST_APEL = 0.000035; // 10 tokeni in x $1/M + 5 tokeni out x $5/M (claude-haiku-4-5)
 
 const T = (data: string, descriere: string, suma: number, categorie: Categorie): TranzactieClasificata => ({
@@ -171,17 +135,20 @@ async function main() {
 
     let eroare = "";
     try {
-      await clasificaCuModel(new ModelFals(() => "altele"), tranzactii.slice(0, 2), NUME_IMPLICIT);
+      await clasificaCuModel(new ModelFals(() => "altele"), tranzactii.slice(0, 2), NUME_IMPLICIT, undefined, PAUZA_TEST_MS);
     } catch (e) {
       eroare = String((e as Error).message);
     }
-    verifica("categorie invalida de la model: eroare", eroare.includes("Modelul nu a intors o categorie valida"), eroare);
+    verifica("categorie invalida la fiecare incercare: eroare cu numele tranzactiei",
+      eroare.includes("Modelul nu a intors o categorie valida") && tranzactii.slice(0, 2).some((t) => eroare.includes(t.descriere)), eroare);
+    verifica("numeModelCurat scoate data de la coada (Anthropic si OpenAI)",
+      numeModelCurat("claude-haiku-4-5-20251001") === "claude-haiku-4-5" && numeModelCurat("gpt-4o-mini-2024-07-18") === "gpt-4o-mini");
 
     const e = calculeazaEconomie(minim.consum, bun.consum);
     verifica("economie: 36 apeluri, 540 tokeni (51.4%), cost 36 x 0.000035 (51.4%)",
       e.apeluri === 36 && e.tokeni === 540 && aproape(e.cost, 36 * COST_APEL) &&
       aproape(e.procentTokeni, (36 / 70) * 100) && aproape(e.procent, (36 / 70) * 100), e);
-    const faraPret: Consum = { apeluri: 2, tokeniIntrare: 20, tokeniIesire: 10, cost: 0 };
+    const faraPret: Consum = { apeluri: 2, esuate: 0, tokeniIntrare: 20, tokeniIesire: 10, cost: 0 };
     const e0 = calculeazaEconomie(faraPret, { ...faraPret, apeluri: 1, tokeniIntrare: 10, tokeniIesire: 5 });
     verifica("economie fara pret (cost 0): procent cost 0, procent tokeni 50", e0.procent === 0 && aproape(e0.procentTokeni, 50), e0);
   }
@@ -229,7 +196,7 @@ async function main() {
       neobisnuite.map((n) => `${n.categorie} +${(n.crestere * 100).toFixed(0)}%`));
   }
 
-  console.log("\nG. Evaluare (% corect) si reincercari");
+  console.log("\nG. Evaluare (% corect)");
   {
     verifica("fiecare tranzactie generata are categoria corecta (eticheta)",
       tranzactii.every((t) => categoriiCorecte(t.descriere).length > 0));
@@ -247,29 +214,89 @@ async function main() {
       e.corecte === 66 && e.gresite.length === 4 && e.gresite.every((g) => g.corecte[0] === "transport"), e.corecte);
     verifica("tranzactie fara eticheta nu se numara",
       evalueaza([T("2026-10-01", "ALT COMERCIANT", 10, "mancare")]).total === 0);
+  }
 
-    // Model care pica primele N apeluri (ex. timeout), apoi raspunde normal.
-    class ModelInstabil extends ModelFals {
-      constructor(public erori: number) {
-        super();
-      }
-      async _generate(mesaje: BaseMessage[]): Promise<ChatResult> {
-        if (this.erori-- > 0) throw new Error("timeout simulat");
-        return super._generate(mesaje);
-      }
-    }
+  console.log("\nH. Reincercari (cuRetry)");
+  {
     const doua = tranzactii.slice(0, 2);
+    const pasi: string[] = [];
     const instabil = new ModelInstabil(1);
-    const r = await clasificaCuModel(instabil, doua, NUME_IMPLICIT);
-    verifica(`withRetry: o eroare trecatoare se reincearca, batch-ul reuseste`, r.categorii.length === 2 && instabil.apeluri === 2);
+    const r = await clasificaCuModel(instabil, doua, NUME_IMPLICIT, (p) => pasi.push(p), PAUZA_TEST_MS);
+    verifica("o eroare trecatoare se reincearca, batch-ul reuseste", r.categorii.length === 2 && instabil.apeluri === 2, instabil.apeluri);
+    verifica("cererea esuata se numara separat si apare in jurnal",
+      r.consum.apeluri === 2 && r.consum.esuate === 1 && pasi.some((p) => p.startsWith("reincercare:") && p.includes("timeout simulat")), { consum: r.consum, pasi });
 
     let mesaj = "";
     try {
-      await clasificaCuModel(new ModelInstabil(99), doua.slice(0, 1), NUME_IMPLICIT);
+      await clasificaCuModel(new ModelInstabil(99), doua.slice(0, 1), NUME_IMPLICIT, undefined, PAUZA_TEST_MS);
     } catch (err) {
       mesaj = (err as Error).message;
     }
-    verifica(`withRetry: dupa ${MAX_INCERCARI} incercari esuate, eroarea ajunge la noi`, mesaj.includes("timeout simulat"), mesaj);
+    verifica(`dupa ${MAX_INCERCARI} incercari esuate, eroarea ajunge la noi`, mesaj.includes("timeout simulat"), mesaj);
+
+    let n = 0;
+    const gresitApoiBun = new ModelFals((text) => (n++ === 0 ? "altele" : dupaCuvinte(text)));
+    const g = await clasificaCuModel(gresitApoiBun, doua.slice(0, 1), NUME_IMPLICIT, undefined, PAUZA_TEST_MS);
+    verifica("raspunsul respins de validare se plateste: 2 apeluri, 20 tokeni in", g.consum.apeluri === 2 && g.consum.tokeniIntrare === 20, g.consum);
+
+    verifica("401, 422 si insufficient_quota sunt permanente; 429, 503 si timeout nu",
+      [{ status: 401 }, { status: 422 }, { status: 429, code: "insufficient_quota" }].every(estePermanenta) &&
+        ![{ status: 429 }, { status: 503 }, new Error("timeout")].some(estePermanenta));
+  }
+
+  console.log("\nI. Reincercari cu clientii reali (server fals local)");
+  {
+    const una = tranzactii.filter((t) => t.descriere === "BOLT RIDE CURSA").slice(0, 1);
+    const clasifica = (model: Parameters<typeof clasificaCuModel>[0]) => clasificaCuModel(model, una, NUME_IMPLICIT, undefined, PAUZA_TEST_MS);
+    const bun = { categorie: "transport" };
+    for (const provider of ["anthropic", "openai"] as const) {
+      const inventata = await cuServerFals(provider, [{ categorie: "altele" }, bun], clasifica);
+      verifica(`${provider}: categorie inventata, apoi buna: reincearca si reuseste`,
+        inventata.cereri === 2 && inventata.rezultat?.categorii[0] === "transport", inventata);
+      const text = await cuServerFals(provider, [{ text: "Este transport." }, bun], clasifica);
+      verifica(`${provider}: text in loc de JSON, apoi bun: reincearca si reuseste`,
+        text.cereri === 2 && text.rezultat?.categorii[0] === "transport", text);
+      const cheie = await cuServerFals(provider, [{ status: 401 }], clasifica);
+      verifica(`${provider}: 401 (cheie gresita): o singura cerere`, cheie.cereri === 1 && cheie.eroare.includes("BOLT RIDE CURSA"), cheie);
+      const cazut = await cuServerFals(provider, [{ status: 500 }], clasifica);
+      verifica(`${provider}: 500 mereu: exact ${MAX_INCERCARI} cereri, nu ${MAX_INCERCARI} x 7`, cazut.cereri === MAX_INCERCARI, cazut);
+    }
+  }
+
+  console.log("\nJ. Export pentru interfata (date/rezultate.json)");
+  {
+    const minim = await categoriseazaMinim(new ModelFals(), tranzactii, NUME_IMPLICIT);
+    const bun = await categoriseazaBun(new ModelFals(), tranzactii, NUME_IMPLICIT);
+    const r = construiesteRezultate({ generat: new Date(0), model: NUME_IMPLICIT, pasi: ["PAS 1"], minim, bun });
+    verifica("toate tranzactiile, cu cine a decis",
+      r.tranzactii.length === 70 && r.tranzactii.filter((t) => t.decisDe.startsWith("regula")).length === 36, r.tranzactii.length);
+    verifica("raport, recurente si neobisnuite ca in Avansat",
+      r.raport.length === 2 && r.recurente.length === 5 && r.neobisnuite.length === 1 && r.neobisnuite[0].categorie === "transport");
+    verifica("comparatia: 70 - 34 = 36 apeluri", r.comparatie.map((c) => c.apeluri).join() === "70,34,36", r.comparatie);
+    verifica("calitatea ambelor variante", r.calitate.every((c) => c.corecte === 70 && c.total === 70), r.calitate);
+    const gratis = { ...minim, consum: { ...minim.consum, cost: 0 } };
+    verifica("pret necunoscut: cost n/a pe toate randurile",
+      construiesteRezultate({ generat: new Date(0), model: "x", pasi: [], minim: gratis, bun: { ...bun, consum: { ...bun.consum, cost: 0 } } })
+        .comparatie.every((c) => c.cost === "n/a"));
+  }
+
+  console.log("\nK. Progresul fiecarui apel (pentru interfata)");
+  {
+    const ev: EvenimentApel[] = [];
+    const r = await categoriseazaBun(new ModelFals(), tranzactii, NUME_IMPLICIT, undefined, (e) => ev.push(e));
+    const primite = ev.filter((e) => e.tip === "primit");
+    const trimise = ev.filter((e) => e.tip === "trimis");
+    verifica("fiecare apel e anuntat o data la trimitere si o data la primire",
+      new Set(trimise.map((e) => e.nr)).size === 34 && trimise.length === 34 && new Set(primite.map((e) => e.nr)).size === 34 && primite.length === 34);
+    verifica("consumul din ultimul eveniment este totalul", primite.at(-1)?.consum.tokeniIntrare === r.consum.tokeniIntrare, primite.at(-1));
+
+    const una = tranzactii.slice(0, 1);
+    const cuRetryEv: string[] = [];
+    await clasificaCuModel(new ModelInstabil(1), una, NUME_IMPLICIT, undefined, PAUZA_TEST_MS, (e) => cuRetryEv.push(e.tip));
+    verifica("reincercarea apare intre trimitere si primire", cuRetryEv.join() === "trimis,reincercare,primit", cuRetryEv);
+    const esuatEv: string[] = [];
+    await clasificaCuModel(new ModelInstabil(99), una, NUME_IMPLICIT, undefined, PAUZA_TEST_MS, (e) => esuatEv.push(e.tip)).catch(() => {});
+    verifica("dupa ultima incercare: esuat", esuatEv.at(-1) === "esuat" && !esuatEv.includes("primit"), esuatEv);
   }
 
   console.log(`\n${trecute} trecute, ${picate} picate`);

@@ -1,0 +1,738 @@
+{
+  "generat": "2026-12-31T10:42:29.653Z",
+  "model": "qwen/qwen3.6-35b-a3b",
+  "categorii": [
+    "mancare",
+    "transport",
+    "utilitati",
+    "abonamente"
+  ],
+  "pasi": [
+    "PAS 1 MINIM: reguli: nu se folosesc in Minim, toate cele 70 tranzactii merg la model",
+    "PAS 2 MINIM: model: .batch cu 70 tranzactii (maxConcurrency 5, pana la 4 incercari pe apel), structured output...",
+    "PAS 3 MINIM: cod: 70 raspunsuri validate cu schema zod in 48.8s (tokeni in 11813 / out 929)",
+    "PAS 1 BUN: reguli in cod: 36 tranzactii prinse de comercianti cunoscuti, 34 ambigue merg la model",
+    "PAS 2 BUN: model: .batch cu 34 tranzactii (maxConcurrency 5, pana la 4 incercari pe apel), structured output...",
+    "PAS 3 BUN: cod: 34 raspunsuri validate cu schema zod in 24.0s (tokeni in 5739 / out 457)",
+    "PAS 4 BUN: raport, detectie, comparatie si evaluare (in cod, fara model)"
+  ],
+  "tranzactii": [
+    {
+      "data": "2026-10-01",
+      "descriere": "OMV PETROM STATIA",
+      "suma": 237.66,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"OMV PETROM\""
+    },
+    {
+      "data": "2026-10-02",
+      "descriere": "BOLT RIDE CURSA",
+      "suma": 21.28,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-03",
+      "descriere": "SALA FITNESS 18GYM",
+      "suma": 150,
+      "categorie": "abonamente",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-05",
+      "descriere": "BOLT FOOD COMANDA",
+      "suma": 82.13,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-05",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 123.19,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-10-05",
+      "descriere": "NETFLIX.COM",
+      "suma": 49.99,
+      "categorie": "abonamente",
+      "sursa": "regula",
+      "decisDe": "regula \"NETFLIX\""
+    },
+    {
+      "data": "2026-10-06",
+      "descriere": "BRUTARIA DE CARTIER",
+      "suma": 25.67,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-06",
+      "descriere": "KAUFLAND ROMANIA",
+      "suma": 200.15,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"KAUFLAND\""
+    },
+    {
+      "data": "2026-10-06",
+      "descriere": "PARCARE PUBLICA SECTOR 1",
+      "suma": 8.04,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-07",
+      "descriere": "ICLOUD STORAGE",
+      "suma": 4.99,
+      "categorie": "abonamente",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-07",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 229.95,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-10-07",
+      "descriere": "PIATA OBOR",
+      "suma": 91.66,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-08",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 134.97,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-10-08",
+      "descriere": "METROREX CALATORIE",
+      "suma": 5.31,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"METROREX\""
+    },
+    {
+      "data": "2026-10-08",
+      "descriere": "SPOTIFY AB",
+      "suma": 29.99,
+      "categorie": "abonamente",
+      "sursa": "regula",
+      "decisDe": "regula \"SPOTIFY\""
+    },
+    {
+      "data": "2026-10-09",
+      "descriere": "BOLT RIDE CURSA",
+      "suma": 31.25,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-10",
+      "descriere": "RCS RDS INTERNET SI TV",
+      "suma": 55,
+      "categorie": "utilitati",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-12",
+      "descriere": "ENEL ENERGIE MUNTENIA",
+      "suma": 150,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"ENEL ENERGIE\""
+    },
+    {
+      "data": "2026-10-14",
+      "descriere": "BOLT FOOD COMANDA",
+      "suma": 80.45,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-14",
+      "descriere": "ENGIE ROMANIA GAZ",
+      "suma": 90,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"ENGIE\""
+    },
+    {
+      "data": "2026-10-15",
+      "descriere": "BRUTARIA DE CARTIER",
+      "suma": 10.54,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-16",
+      "descriere": "APA NOVA BUCURESTI",
+      "suma": 65,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"APA NOVA\""
+    },
+    {
+      "data": "2026-10-16",
+      "descriere": "PIATA OBOR",
+      "suma": 87.74,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-17",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 113.79,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-10-17",
+      "descriere": "METROREX CALATORIE",
+      "suma": 5.16,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"METROREX\""
+    },
+    {
+      "data": "2026-10-20",
+      "descriere": "BISTRO LA COLT",
+      "suma": 85,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-20",
+      "descriere": "KAUFLAND ROMANIA",
+      "suma": 222.12,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"KAUFLAND\""
+    },
+    {
+      "data": "2026-10-21",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 132.19,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-10-21",
+      "descriere": "PARCARE PUBLICA SECTOR 1",
+      "suma": 13.59,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-24",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 140.37,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-10-24",
+      "descriere": "OMV PETROM STATIA",
+      "suma": 204.1,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"OMV PETROM\""
+    },
+    {
+      "data": "2026-10-25",
+      "descriere": "ASOCIATIA DE PROPRIETARI BL M4",
+      "suma": 250,
+      "categorie": "utilitati",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-10-25",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 160.29,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-11-02",
+      "descriere": "ROVINIETA CNAIR 12 LUNI",
+      "suma": 140,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-03",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 139.18,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-11-03",
+      "descriere": "OMV PETROM STATIA",
+      "suma": 257.57,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"OMV PETROM\""
+    },
+    {
+      "data": "2026-11-03",
+      "descriere": "SALA FITNESS 18GYM",
+      "suma": 150,
+      "categorie": "abonamente",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-04",
+      "descriere": "BRUTARIA DE CARTIER",
+      "suma": 29.91,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-04",
+      "descriere": "KAUFLAND ROMANIA",
+      "suma": 103.17,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"KAUFLAND\""
+    },
+    {
+      "data": "2026-11-05",
+      "descriere": "NETFLIX.COM",
+      "suma": 49.99,
+      "categorie": "abonamente",
+      "sursa": "regula",
+      "decisDe": "regula \"NETFLIX\""
+    },
+    {
+      "data": "2026-11-06",
+      "descriere": "CFR CALATORI BILET",
+      "suma": 240,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-07",
+      "descriere": "ICLOUD STORAGE",
+      "suma": 4.99,
+      "categorie": "abonamente",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-08",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 95.16,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-11-08",
+      "descriere": "SPOTIFY AB",
+      "suma": 29.99,
+      "categorie": "abonamente",
+      "sursa": "regula",
+      "decisDe": "regula \"SPOTIFY\""
+    },
+    {
+      "data": "2026-11-09",
+      "descriere": "PIATA OBOR",
+      "suma": 75.98,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-10",
+      "descriere": "BOLT RIDE CURSA",
+      "suma": 34.91,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-10",
+      "descriere": "BOLT RIDE CURSA",
+      "suma": 38.24,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-10",
+      "descriere": "RCS RDS INTERNET SI TV",
+      "suma": 55,
+      "categorie": "utilitati",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-11",
+      "descriere": "KAUFLAND ROMANIA",
+      "suma": 196.34,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"KAUFLAND\""
+    },
+    {
+      "data": "2026-11-12",
+      "descriere": "ENEL ENERGIE MUNTENIA",
+      "suma": 190,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"ENEL ENERGIE\""
+    },
+    {
+      "data": "2026-11-13",
+      "descriere": "BOLT FOOD COMANDA",
+      "suma": 68.92,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-13",
+      "descriere": "PARCARE PUBLICA SECTOR 1",
+      "suma": 10.45,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-14",
+      "descriere": "ENGIE ROMANIA GAZ",
+      "suma": 110,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"ENGIE\""
+    },
+    {
+      "data": "2026-11-15",
+      "descriere": "BRUTARIA DE CARTIER",
+      "suma": 26.44,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-15",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 84.5,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-11-16",
+      "descriere": "APA NOVA BUCURESTI",
+      "suma": 75,
+      "categorie": "utilitati",
+      "sursa": "regula",
+      "decisDe": "regula \"APA NOVA\""
+    },
+    {
+      "data": "2026-11-16",
+      "descriere": "BOLT FOOD COMANDA",
+      "suma": 85.81,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-18",
+      "descriere": "OMV PETROM STATIA",
+      "suma": 271.96,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"OMV PETROM\""
+    },
+    {
+      "data": "2026-11-20",
+      "descriere": "BISTRO LA COLT",
+      "suma": 140,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-20",
+      "descriere": "MEGA IMAGE BUCURESTI",
+      "suma": 143.17,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"MEGA IMAGE\""
+    },
+    {
+      "data": "2026-11-20",
+      "descriere": "METROREX CALATORIE",
+      "suma": 5.9,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"METROREX\""
+    },
+    {
+      "data": "2026-11-22",
+      "descriere": "CFR CALATORI BILET",
+      "suma": 240,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-23",
+      "descriere": "TAXI AEROPORT OTOPENI",
+      "suma": 180,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-24",
+      "descriere": "PIATA OBOR",
+      "suma": 95.61,
+      "categorie": "mancare",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-25",
+      "descriere": "ASOCIATIA DE PROPRIETARI BL M4",
+      "suma": 290,
+      "categorie": "utilitati",
+      "sursa": "model",
+      "decisDe": "model"
+    },
+    {
+      "data": "2026-11-26",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 94.95,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-11-27",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 153.29,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-11-27",
+      "descriere": "LIDL DISCOUNT",
+      "suma": 103.34,
+      "categorie": "mancare",
+      "sursa": "regula",
+      "decisDe": "regula \"LIDL\""
+    },
+    {
+      "data": "2026-11-27",
+      "descriere": "METROREX CALATORIE",
+      "suma": 6.39,
+      "categorie": "transport",
+      "sursa": "regula",
+      "decisDe": "regula \"METROREX\""
+    },
+    {
+      "data": "2026-11-28",
+      "descriere": "PARCARE PUBLICA SECTOR 1",
+      "suma": 13.9,
+      "categorie": "transport",
+      "sursa": "model",
+      "decisDe": "model"
+    }
+  ],
+  "raport": [
+    {
+      "luna": "2026-10",
+      "categorii": {
+        "mancare": {
+          "numar": 16,
+          "total": 1920.21
+        },
+        "transport": {
+          "numar": 8,
+          "total": 526.39
+        },
+        "utilitati": {
+          "numar": 5,
+          "total": 610
+        },
+        "abonamente": {
+          "numar": 4,
+          "total": 234.97
+        }
+      },
+      "total": 3291.57
+    },
+    {
+      "luna": "2026-11",
+      "categorii": {
+        "mancare": {
+          "numar": 16,
+          "total": 1635.77
+        },
+        "transport": {
+          "numar": 12,
+          "total": 1439.32
+        },
+        "utilitati": {
+          "numar": 5,
+          "total": 720
+        },
+        "abonamente": {
+          "numar": 4,
+          "total": 234.97
+        }
+      },
+      "total": 4030.06
+    }
+  ],
+  "recurente": [
+    {
+      "comerciant": "ICLOUD STORAGE",
+      "categorie": "abonamente",
+      "luni": [
+        "2026-10",
+        "2026-11"
+      ],
+      "sume": [
+        4.99,
+        4.99
+      ]
+    },
+    {
+      "comerciant": "NETFLIX.COM",
+      "categorie": "abonamente",
+      "luni": [
+        "2026-10",
+        "2026-11"
+      ],
+      "sume": [
+        49.99,
+        49.99
+      ]
+    },
+    {
+      "comerciant": "RCS RDS INTERNET SI TV",
+      "categorie": "utilitati",
+      "luni": [
+        "2026-10",
+        "2026-11"
+      ],
+      "sume": [
+        55,
+        55
+      ]
+    },
+    {
+      "comerciant": "SALA FITNESS 18GYM",
+      "categorie": "abonamente",
+      "luni": [
+        "2026-10",
+        "2026-11"
+      ],
+      "sume": [
+        150,
+        150
+      ]
+    },
+    {
+      "comerciant": "SPOTIFY AB",
+      "categorie": "abonamente",
+      "luni": [
+        "2026-10",
+        "2026-11"
+      ],
+      "sume": [
+        29.99,
+        29.99
+      ]
+    }
+  ],
+  "neobisnuite": [
+    {
+      "categorie": "transport",
+      "lunaAnterioara": "2026-10",
+      "luna": "2026-11",
+      "totalAnterior": 526.39,
+      "total": 1439.32,
+      "crestere": 1.7343224605330647
+    }
+  ],
+  "pragCrestere": 0.5,
+  "comparatie": [
+    {
+      "varianta": "MINIM",
+      "apeluri": 70,
+      "tokeniIntrare": 11813,
+      "tokeniIesire": 929,
+      "cost": "n/a"
+    },
+    {
+      "varianta": "BUN",
+      "apeluri": 34,
+      "tokeniIntrare": 5739,
+      "tokeniIesire": 457,
+      "cost": "n/a"
+    },
+    {
+      "varianta": "ECONOMISIT",
+      "apeluri": 36,
+      "tokeniIntrare": 6074,
+      "tokeniIesire": 472,
+      "cost": "n/a"
+    }
+  ],
+  "procentTokeni": 51.37341076754042,
+  "calitate": [
+    {
+      "varianta": "MINIM",
+      "corecte": 70,
+      "total": 70,
+      "procent": 100
+    },
+    {
+      "varianta": "BUN",
+      "corecte": 70,
+      "total": 70,
+      "procent": 100
+    }
+  ]
+}

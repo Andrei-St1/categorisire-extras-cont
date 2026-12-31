@@ -1,5 +1,12 @@
 # Implementation plan: Categorisirea unui extras de cont (Minim + Bun + Avansat)
 
+> **Status: historical plan.** The code has moved on; `README.md` and the file headers describe the current state. Differences from sections 1-9:
+> - `cheieComerciant` was never kept: recurring payments are grouped by exact `descriere`.
+> - `consumDinRaspunsuri` and `includeRaw` are gone. `ColectorConsum` (Lab 16/17) counts tokens through callbacks, rejected answers included.
+> - `numeModelCurat` is back, in `src/lib/consum.ts`: the Lab 17 `cost.ts` matches model names exactly.
+> - Retries use `cuRetry` (Lab 16, `src/lib/retry.ts`), and the zod validation is a step inside the retried chain. LangChain's own retries default to 0.
+> - The fake model moved to `src/verificare/model-fals.ts`; `server-fals.ts` tests retries with the real Anthropic and OpenAI clients.
+
 ## 1. Overview
 This is a console TypeScript app built on the Lab 12 template.
 
